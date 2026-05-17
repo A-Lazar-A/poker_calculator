@@ -16,7 +16,7 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
           key={value}
           type="button"
           onClick={() => onChange(value)}
-          className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
+          className={`min-h-11 rounded-md px-4 py-2 text-sm font-semibold transition ${
             mode === value
               ? 'bg-white text-slate-950 shadow-sm'
               : 'text-slate-600 hover:text-slate-950'

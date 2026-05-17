@@ -34,13 +34,13 @@ export function PlayerEditor({
   };
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
+    <section className="rounded-lg border border-slate-200 bg-white p-3 shadow-soft sm:p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-slate-950">Игроки</h2>
         <button
           type="button"
           onClick={addPlayer}
-          className="inline-flex items-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
         >
           <Plus size={16} />
           Добавить
@@ -52,7 +52,7 @@ export function PlayerEditor({
           ? cashPlayers.map((player) => (
               <div
                 key={player.id}
-                className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_120px_150px_40px]"
+                className="relative grid gap-3 rounded-lg border border-slate-200 p-3 pt-12 sm:grid-cols-[1fr_120px_150px_44px] sm:pt-3"
               >
                 <TextInput
                   label="Имя"
@@ -91,7 +91,7 @@ export function PlayerEditor({
           : tournamentPlayers.map((player) => (
               <div
                 key={player.id}
-                className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_120px_120px_40px]"
+                className="relative grid gap-3 rounded-lg border border-slate-200 p-3 pt-12 sm:grid-cols-[1fr_120px_120px_44px] sm:pt-3"
               >
                 <TextInput
                   label="Имя"
@@ -146,7 +146,7 @@ function TextInput({ label, value, onChange }: TextInputProps) {
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 outline-none focus:border-slate-950"
+        className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-base text-slate-950 outline-none focus:border-slate-950 sm:text-sm"
       />
     </label>
   );
@@ -172,7 +172,7 @@ function NumberInput({ label, value, min, allowEmpty, onChange }: NumberInputPro
           if (allowEmpty && event.target.value === '') onChange('');
           else onChange(Number(event.target.value));
         }}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 outline-none focus:border-slate-950"
+        className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-base text-slate-950 outline-none focus:border-slate-950 sm:text-sm"
       />
     </label>
   );
@@ -185,7 +185,7 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Удалить игрока"
       title="Удалить игрока"
-      className="mt-6 flex h-10 w-10 items-center justify-center rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50"
+      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 sm:static sm:mt-6 sm:h-11 sm:w-11"
     >
       <Trash2 size={18} />
     </button>

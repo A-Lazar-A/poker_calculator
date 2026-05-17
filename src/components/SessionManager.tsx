@@ -23,12 +23,12 @@ export function SessionManager({
   onReset,
 }: SessionManagerProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
-      <div className="mb-4 flex flex-wrap gap-2">
+    <section className="rounded-lg border border-slate-200 bg-white p-3 shadow-soft sm:p-4">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
           onClick={onSave}
-          className="inline-flex items-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
         >
           <Save size={16} />
           Сохранить
@@ -36,12 +36,12 @@ export function SessionManager({
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <Download size={16} />
           JSON
         </button>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
           <Upload size={16} />
           Импорт
           <input
@@ -58,7 +58,7 @@ export function SessionManager({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-2 rounded-md border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
         >
           <Trash2 size={16} />
           Сброс
@@ -73,12 +73,12 @@ export function SessionManager({
           {sessions.map((session) => (
             <div
               key={session.id}
-              className={`flex items-center justify-between gap-3 rounded-lg border p-3 ${
+              className={`flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between ${
                 currentSession.id === session.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200'
               }`}
             >
-              <div>
-                <div className="font-semibold text-slate-950">
+              <div className="min-w-0">
+                <div className="break-words font-semibold text-slate-950">
                   {session.mode === 'cash'
                     ? session.cashSettings.sessionName
                     : session.tournamentSettings.sessionName}
@@ -87,13 +87,13 @@ export function SessionManager({
                   {session.mode === 'cash' ? 'Кэш' : 'Турнир'} · {new Date(session.savedAt).toLocaleString('ru-RU')}
                 </div>
               </div>
-              <div className="flex gap-1">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-1">
                 <button
                   type="button"
                   onClick={() => onLoad(session)}
                   aria-label="Загрузить сессию"
                   title="Загрузить сессию"
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-white"
+                  className="flex h-10 min-w-0 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-white sm:w-10"
                 >
                   <FolderOpen size={16} />
                 </button>
@@ -102,7 +102,7 @@ export function SessionManager({
                   onClick={() => onDelete(session.id)}
                   aria-label="Удалить сессию"
                   title="Удалить сессию"
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50"
+                  className="flex h-10 min-w-0 items-center justify-center rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50 sm:w-10"
                 >
                   <Trash2 size={16} />
                 </button>

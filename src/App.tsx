@@ -122,14 +122,18 @@ export default function App() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f3f6f4] px-4 py-5 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f3f6f4] px-3 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 lg:flex-row lg:items-end">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-emerald-700">Poker Calculator</p>
-            <h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Итоги домашней игры</h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 sm:text-sm">
+              Poker Calculator
+            </p>
+            <h1 className="mt-2 text-2xl font-black leading-tight text-slate-950 sm:text-4xl">
+              Итоги домашней игры
+            </h1>
           </div>
-          <div className="w-full max-w-sm">
+          <div className="w-full lg:max-w-sm">
             <ModeToggle mode={session.mode} onChange={(mode) => updateSession({ mode })} />
           </div>
         </header>
@@ -194,7 +198,7 @@ function SettingsPanel({
   onPayoutsChange,
 }: SettingsPanelProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
+    <section className="rounded-lg border border-slate-200 bg-white p-3 shadow-soft sm:p-4">
       <h2 className="mb-4 text-lg font-bold text-slate-950">Настройки</h2>
       {mode === 'cash' ? (
         <div className="space-y-3">
@@ -236,7 +240,7 @@ function SettingsPanel({
               onChange={(event) =>
                 onTournamentChange({ ...tournamentSettings, payoutMode: event.target.value as 'percent' | 'amount' })
               }
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 outline-none focus:border-slate-950"
+              className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-base text-slate-950 outline-none focus:border-slate-950 sm:text-sm"
             >
               <option value="percent">Проценты</option>
               <option value="amount">Суммы</option>
@@ -265,7 +269,7 @@ function PayoutEditor({ payouts, onChange }: { payouts: PayoutRule[]; onChange: 
         </button>
       </div>
       {payouts.map((payout) => (
-        <div key={payout.id} className="grid grid-cols-[1fr_1fr_36px] gap-2">
+        <div key={payout.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_40px] gap-2">
           <NumberInput
             label="Место"
             value={payout.place}
@@ -283,7 +287,7 @@ function PayoutEditor({ payouts, onChange }: { payouts: PayoutRule[]; onChange: 
             onClick={() => onChange(payouts.filter((item) => item.id !== payout.id))}
             aria-label="Удалить призовое место"
             title="Удалить призовое место"
-            className="mt-6 flex h-10 w-9 items-center justify-center rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50"
+            className="mt-6 flex h-11 w-10 items-center justify-center rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50"
           >
             <Trash2 size={16} />
           </button>
@@ -308,7 +312,7 @@ function TextInput({
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 outline-none focus:border-slate-950"
+        className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-base text-slate-950 outline-none focus:border-slate-950 sm:text-sm"
       />
     </label>
   );
@@ -333,7 +337,7 @@ function NumberInput({
         min={min}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 outline-none focus:border-slate-950"
+        className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-2 text-base text-slate-950 outline-none focus:border-slate-950 sm:text-sm"
       />
     </label>
   );
