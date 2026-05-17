@@ -1,0 +1,116 @@
+import { Download, FolderOpen, Save, Trash2, Upload } from 'lucide-react';
+import type { PokerSession } from '../types';
+
+interface SessionManagerProps {
+  sessions: PokerSession[];
+  currentSession: PokerSession;
+  onSave: () => void;
+  onLoad: (session: PokerSession) => void;
+  onDelete: (id: string) => void;
+  onExport: () => void;
+  onImport: (file: File) => void;
+  onReset: () => void;
+}
+
+export function SessionManager({
+  sessions,
+  currentSession,
+  onSave,
+  onLoad,
+  onDelete,
+  onExport,
+  onImport,
+  onReset,
+}: SessionManagerProps) {
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onSave}
+          className="inline-flex items-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+        >
+          <Save size={16} />
+          Сохранить
+        </button>
+        <button
+          type="button"
+          onClick={onExport}
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <Download size={16} />
+          JSON
+        </button>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <Upload size={16} />
+          Импорт
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onImport(file);
+              event.target.value = '';
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex items-center gap-2 rounded-md border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+        >
+          <Trash2 size={16} />
+          Сброс
+        </button>
+      </div>
+
+      <h2 className="mb-2 text-lg font-bold text-slate-950">Сохраненные сессии</h2>
+      {sessions.length === 0 ? (
+        <p className="text-sm text-slate-500">Пока нет сохраненных сессий.</p>
+      ) : (
+        <div className="space-y-2">
+          {sessions.map((session) => (
+            <div
+              key={session.id}
+              className={`flex items-center justify-between gap-3 rounded-lg border p-3 ${
+                currentSession.id === session.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200'
+              }`}
+            >
+              <div>
+                <div className="font-semibold text-slate-950">
+                  {session.mode === 'cash'
+                    ? session.cashSettings.sessionName
+                    : session.tournamentSettings.sessionName}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {session.mode === 'cash' ? 'Кэш' : 'Турнир'} · {new Date(session.savedAt).toLocaleString('ru-RU')}
+                </div>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => onLoad(session)}
+                  aria-label="Загрузить сессию"
+                  title="Загрузить сессию"
+                  className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-white"
+                >
+                  <FolderOpen size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(session.id)}
+                  aria-label="Удалить сессию"
+                  title="Удалить сессию"
+                  className="flex h-9 w-9 items-center justify-center rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
