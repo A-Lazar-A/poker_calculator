@@ -67,16 +67,20 @@ function CashSummary({ result }: { result: CashCalculation }) {
 function TournamentSummary({ result }: { result: TournamentCalculation }) {
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 sm:gap-3">
         <Metric label="Призовой фонд" value={result.prizePool} />
-        <Metric label="Призовые" value={result.totalPayouts} />
-        <Metric label="Разница" value={result.payoutDifference} colored wideOnMobile />
+        <Metric label="Входы" value={result.entryFees} />
+        <Metric label={`Платные ребаи · ${result.totalPaidRebuys}`} value={result.rebuyFees} />
+        <Metric label={`Ребаи в фонд · бесплатных ${result.totalFreeRebuys}`} value={result.rebuyPrizeContribution} />
+        <Metric label="Разница призов" value={result.payoutDifference} colored />
       </div>
       <ResultTable
-        headers={['Игрок', 'Входы', 'Место', 'Внесено', 'Приз', 'Итог']}
+        headers={['Игрок', 'Ребаи', 'Бесплатно', 'Платно', 'Место', 'Внесено', 'Приз', 'Итог']}
         rows={result.players.map((player) => [
           player.name,
-          player.entries,
+          player.rebuys,
+          player.freeRebuys,
+          player.paidRebuys,
           player.place || '-',
           player.paidIn.toFixed(2),
           player.prize.toFixed(2),

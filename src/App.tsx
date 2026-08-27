@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { BlindTimerPanel } from './components/BlindTimerPanel';
+import { EquityCalculator } from './components/EquityCalculator';
 import { ModeToggle } from './components/ModeToggle';
 import { PlayerEditor } from './components/PlayerEditor';
 import { ResultsPanel } from './components/ResultsPanel';
 import { SessionManager } from './components/SessionManager';
 import { calculateCashGame, calculateTournament } from './lib/calculations';
+import { createDefaultBlindStructure, createDefaultBlindTimer, getLevelDurationMs } from './lib/blindTimer';
+import { calculateEquity } from './lib/equity';
 import {
   clearCurrentSession,
   deleteSession,
@@ -21,6 +25,7 @@ import type {
   PokerSession,
   TournamentPlayer,
   TournamentSettings,
+  TournamentView,
 } from './types';
 
 const createId = () => crypto.randomUUID();
@@ -31,9 +36,9 @@ const defaultCashPlayers = (): CashPlayer[] => [
 ];
 
 const defaultTournamentPlayers = (): TournamentPlayer[] => [
-  { id: createId(), name: 'Игрок A', entries: 1, place: 1 },
-  { id: createId(), name: 'Игрок B', entries: 1, place: 2 },
-  { id: createId(), name: 'Игрок C', entries: 1, place: '' },
+  { id: createId(), name: 'Игрок A', rebuys: 0, place: 1 },
+  { id: createId(), name: 'Игрок B', rebuys: 0, place: 2 },
+  { id: createId(), name: 'Игрок C', rebuys: 0, place: '' },
 ];
 
 const defaultPayouts = (): PayoutRule[] => [
@@ -42,6 +47,7 @@ const defaultPayouts = (): PayoutRule[] => [
 ];
 
 function createDefaultSession(): PokerSession {
+  const blindStructure = createDefaultBlindStructure(defaultTournamentPlayers().length);
   return {
     id: createId(),
     savedAt: new Date().toISOString(),
@@ -54,18 +60,82 @@ function createDefaultSession(): PokerSession {
     tournamentSettings: {
       sessionName: 'Домашний турнир',
       buyInAmount: 500,
+      basePrizePool: 0,
+      freeRebuysPerPlayer: 1,
+      paidRebuyCost: 500,
+      paidRebuysToPrizePool: true,
+      organizerName: 'Организатор',
+      rebuyEndLevel: 6,
       payoutMode: 'percent',
     },
+    equitySettings: {
+      equityMode: 'cards',
+      heroCards: 'Ah Kh',
+      opponentCards: '',
+      boardCards: '2c 7d Th',
+      potSize: 1000,
+      callAmount: 250,
+      simulations: 10000,
+      outs: 9,
+      cardsToCome: 2,
+    },
+    blindStructure,
+    blindTimer: createDefaultBlindTimer(blindStructure.levels),
     cashPlayers: defaultCashPlayers(),
     tournamentPlayers: defaultTournamentPlayers(),
     payouts: defaultPayouts(),
   };
 }
 
+function normalizeSession(session: PokerSession | null): PokerSession {
+  const defaults = createDefaultSession();
+  if (!session) return defaults;
+
+  const defaultBlindStructure = createDefaultBlindStructure(
+    session.tournamentPlayers?.length ?? defaults.tournamentPlayers.length,
+  );
+  const blindStructure = session.blindStructure
+    ? {
+        ...defaultBlindStructure,
+        ...session.blindStructure,
+        levels: session.blindStructure.levels ?? defaultBlindStructure.levels,
+      }
+    : defaultBlindStructure;
+  const blindTimer = session.blindTimer
+    ? { ...defaults.blindTimer, ...session.blindTimer }
+    : createDefaultBlindTimer(blindStructure.levels);
+  const safeLevelIndex = Math.max(0, Math.min(blindStructure.levels.length - 1, blindTimer.currentLevelIndex));
+  const tournamentPlayers = (session.tournamentPlayers ?? defaults.tournamentPlayers).map((player) => ({
+    ...player,
+    rebuys: player.rebuys ?? Math.max(0, (player.entries ?? 1) - 1),
+  }));
+
+  return {
+    ...defaults,
+    ...session,
+    cashSettings: { ...defaults.cashSettings, ...session.cashSettings },
+    tournamentSettings: { ...defaults.tournamentSettings, ...session.tournamentSettings },
+    equitySettings: { ...defaults.equitySettings, ...session.equitySettings },
+    blindStructure,
+    blindTimer: {
+      ...blindTimer,
+      currentLevelIndex: safeLevelIndex,
+      remainingMs:
+        Number.isFinite(blindTimer.remainingMs) && blindTimer.remainingMs > 0
+          ? blindTimer.remainingMs
+          : getLevelDurationMs(blindStructure.levels[safeLevelIndex]),
+    },
+    cashPlayers: session.cashPlayers ?? defaults.cashPlayers,
+    tournamentPlayers,
+    payouts: session.payouts ?? defaults.payouts,
+  };
+}
+
 export default function App() {
-  const [session, setSession] = useState<PokerSession>(() => loadCurrentSession() ?? createDefaultSession());
+  const [session, setSession] = useState<PokerSession>(() => normalizeSession(loadCurrentSession()));
   const [savedSessions, setSavedSessions] = useState<PokerSession[]>(() => loadSavedSessions());
   const [importError, setImportError] = useState('');
+  const [tournamentView, setTournamentView] = useState<TournamentView>('results');
 
   useEffect(() => {
     saveCurrentSession(session);
@@ -78,6 +148,19 @@ export default function App() {
   const tournamentResult = useMemo(
     () => calculateTournament(session.tournamentSettings, session.tournamentPlayers, session.payouts),
     [session.tournamentSettings, session.tournamentPlayers, session.payouts],
+  );
+  const totalTournamentChips = useMemo(
+    () =>
+      session.tournamentPlayers.length * session.blindStructure.startingStack +
+      session.tournamentPlayers.reduce(
+        (sum, player) => sum + player.rebuys * session.blindStructure.startingStack,
+        0,
+      ),
+    [session.blindStructure.startingStack, session.tournamentPlayers],
+  );
+  const equityResult = useMemo(
+    () => calculateEquity(session.equitySettings),
+    [session.equitySettings],
   );
 
   const updateSession = (patch: Partial<PokerSession>) => {
@@ -115,7 +198,7 @@ export default function App() {
         throw new Error('invalid session');
       }
       setImportError('');
-      setSession({ ...parsed, id: parsed.id || createId(), savedAt: new Date().toISOString() });
+      setSession(normalizeSession({ ...parsed, id: parsed.id || createId(), savedAt: new Date().toISOString() }));
     } catch {
       setImportError('Не удалось импортировать JSON: файл не похож на сохраненную сессию.');
     }
@@ -140,20 +223,22 @@ export default function App() {
 
         <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
           <aside className="space-y-5">
-            <SettingsPanel
-              mode={session.mode}
-              cashSettings={session.cashSettings}
-              tournamentSettings={session.tournamentSettings}
-              payouts={session.payouts}
-              onCashChange={(cashSettings) => updateSession({ cashSettings })}
-              onTournamentChange={(tournamentSettings) => updateSession({ tournamentSettings })}
-              onPayoutsChange={(payouts) => updateSession({ payouts })}
-            />
+            {session.mode !== 'equity' && (
+              <SettingsPanel
+                mode={session.mode}
+                cashSettings={session.cashSettings}
+                tournamentSettings={session.tournamentSettings}
+                payouts={session.payouts}
+                onCashChange={(cashSettings) => updateSession({ cashSettings })}
+                onTournamentChange={(tournamentSettings) => updateSession({ tournamentSettings })}
+                onPayoutsChange={(payouts) => updateSession({ payouts })}
+              />
+            )}
             <SessionManager
               sessions={savedSessions}
               currentSession={session}
               onSave={handleSave}
-              onLoad={setSession}
+              onLoad={(savedSession) => setSession(normalizeSession(savedSession))}
               onDelete={(id) => setSavedSessions(deleteSession(id))}
               onExport={handleExport}
               onImport={handleImport}
@@ -163,18 +248,81 @@ export default function App() {
           </aside>
 
           <div className="space-y-5">
-            <PlayerEditor
-              mode={session.mode}
-              cashPlayers={session.cashPlayers}
-              tournamentPlayers={session.tournamentPlayers}
-              onCashChange={(cashPlayers) => updateSession({ cashPlayers })}
-              onTournamentChange={(tournamentPlayers) => updateSession({ tournamentPlayers })}
-            />
-            <ResultsPanel mode={session.mode} cashResult={cashResult} tournamentResult={tournamentResult} />
+            {session.mode === 'equity' ? (
+              <EquityCalculator
+                settings={session.equitySettings}
+                result={equityResult}
+                onChange={(equitySettings) => updateSession({ equitySettings })}
+              />
+            ) : session.mode === 'tournament' ? (
+              <>
+                <TournamentViewToggle view={tournamentView} onChange={setTournamentView} />
+                {tournamentView === 'results' ? (
+                  <>
+                    <PlayerEditor
+                      mode="tournament"
+                      cashPlayers={session.cashPlayers}
+                      tournamentPlayers={session.tournamentPlayers}
+                      onCashChange={(cashPlayers) => updateSession({ cashPlayers })}
+                      onTournamentChange={(tournamentPlayers) => updateSession({ tournamentPlayers })}
+                    />
+                    <ResultsPanel mode="tournament" cashResult={cashResult} tournamentResult={tournamentResult} />
+                  </>
+                ) : (
+                  <BlindTimerPanel
+                    structure={session.blindStructure}
+                    timer={session.blindTimer}
+                    totalChips={totalTournamentChips}
+                    rebuyEndLevel={session.tournamentSettings.rebuyEndLevel}
+                    onStructureChange={(blindStructure) => updateSession({ blindStructure })}
+                    onTimerChange={(blindTimer) => updateSession({ blindTimer })}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                <PlayerEditor
+                  mode="cash"
+                  cashPlayers={session.cashPlayers}
+                  tournamentPlayers={session.tournamentPlayers}
+                  onCashChange={(cashPlayers) => updateSession({ cashPlayers })}
+                  onTournamentChange={(tournamentPlayers) => updateSession({ tournamentPlayers })}
+                />
+                <ResultsPanel mode="cash" cashResult={cashResult} tournamentResult={tournamentResult} />
+              </>
+            )}
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+function TournamentViewToggle({
+  view,
+  onChange,
+}: {
+  view: TournamentView;
+  onChange: (view: TournamentView) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200 p-1 sm:w-72">
+      {([
+        ['results', 'Итоги'],
+        ['blinds', 'Блайнды'],
+      ] as const).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => onChange(value)}
+          className={`min-h-11 rounded-md px-3 text-sm font-semibold ${
+            view === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -228,11 +376,55 @@ function SettingsPanel({
             onChange={(sessionName) => onTournamentChange({ ...tournamentSettings, sessionName })}
           />
           <NumberInput
-            label="Стоимость входа"
+            label="Первоначальный вход"
             value={tournamentSettings.buyInAmount}
             min={0}
             onChange={(buyInAmount) => onTournamentChange({ ...tournamentSettings, buyInAmount })}
           />
+          <NumberInput
+            label="Базовый призовой фонд"
+            value={tournamentSettings.basePrizePool}
+            min={0}
+            onChange={(basePrizePool) => onTournamentChange({ ...tournamentSettings, basePrizePool })}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberInput
+              label="Бесплатных ребаев"
+              value={tournamentSettings.freeRebuysPerPlayer}
+              min={0}
+              onChange={(freeRebuysPerPlayer) =>
+                onTournamentChange({ ...tournamentSettings, freeRebuysPerPlayer })
+              }
+            />
+            <NumberInput
+              label="Стоимость ребая"
+              value={tournamentSettings.paidRebuyCost}
+              min={0}
+              onChange={(paidRebuyCost) => onTournamentChange({ ...tournamentSettings, paidRebuyCost })}
+            />
+          </div>
+          <NumberInput
+            label="Ребаи до конца уровня"
+            value={tournamentSettings.rebuyEndLevel}
+            min={1}
+            onChange={(rebuyEndLevel) => onTournamentChange({ ...tournamentSettings, rebuyEndLevel })}
+          />
+          <TextInput
+            label="Организатор фонда"
+            value={tournamentSettings.organizerName}
+            onChange={(organizerName) => onTournamentChange({ ...tournamentSettings, organizerName })}
+          />
+          <label className="flex cursor-pointer items-start gap-3 rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={tournamentSettings.paidRebuysToPrizePool}
+              onChange={(event) =>
+                onTournamentChange({ ...tournamentSettings, paidRebuysToPrizePool: event.target.checked })
+              }
+              className="mt-0.5 h-5 w-5 accent-emerald-700"
+            />
+            <span className="font-semibold">Платные ребаи увеличивают призовой фонд</span>
+          </label>
           <label className="space-y-1 text-sm font-medium text-slate-600">
             <span>Призовые</span>
             <select
@@ -344,5 +536,7 @@ function NumberInput({
 }
 
 function activeSessionName(session: PokerSession): string {
-  return session.mode === 'cash' ? session.cashSettings.sessionName : session.tournamentSettings.sessionName;
+  if (session.mode === 'cash') return session.cashSettings.sessionName;
+  if (session.mode === 'tournament') return session.tournamentSettings.sessionName;
+  return 'equity-calculator';
 }

@@ -112,10 +112,23 @@ export function calculateTournament(
 ): TournamentCalculation {
   const errors: string[] = [];
   if (settings.buyInAmount < 0) errors.push('Стоимость входа не может быть отрицательной.');
+  if (settings.basePrizePool < 0) errors.push('Базовый призовой фонд не может быть отрицательным.');
+  if (settings.freeRebuysPerPlayer < 0) errors.push('Количество бесплатных ребаев не может быть отрицательным.');
+  if (settings.paidRebuyCost < 0) errors.push('Стоимость ребая не может быть отрицательной.');
 
-  const prizePool = roundMoney(
-    players.reduce((sum, player) => sum + player.entries * settings.buyInAmount, 0),
-  );
+  const freeRebuyLimit = Math.max(0, Math.floor(settings.freeRebuysPerPlayer));
+  const playerRebuys = players.map((player) => {
+    const rebuys = Math.max(0, Math.floor(player.rebuys ?? Math.max(0, (player.entries ?? 1) - 1)));
+    const freeRebuys = Math.min(rebuys, freeRebuyLimit);
+    const paidRebuys = Math.max(0, rebuys - freeRebuys);
+    return { player, rebuys, freeRebuys, paidRebuys };
+  });
+  const totalFreeRebuys = playerRebuys.reduce((sum, item) => sum + item.freeRebuys, 0);
+  const totalPaidRebuys = playerRebuys.reduce((sum, item) => sum + item.paidRebuys, 0);
+  const entryFees = roundMoney(players.length * settings.buyInAmount);
+  const rebuyFees = roundMoney(totalPaidRebuys * settings.paidRebuyCost);
+  const rebuyPrizeContribution = settings.paidRebuysToPrizePool ? rebuyFees : 0;
+  const prizePool = roundMoney(settings.basePrizePool + entryFees + rebuyPrizeContribution);
   const payoutAmounts = calculatePayoutAmounts(settings, prizePool, payouts);
   const totalPayouts = roundMoney([...payoutAmounts.values()].reduce((sum, amount) => sum + amount, 0));
   const payoutDifference = roundMoney(totalPayouts - prizePool);
@@ -125,13 +138,16 @@ export function calculateTournament(
   }
 
   const occupiedPlaces = new Set<number>();
-  const results = players.map((player) => {
+  const results = playerRebuys.map(({ player, rebuys, freeRebuys, paidRebuys }) => {
     const place = typeof player.place === 'number' ? player.place : 0;
     if (place > 0) occupiedPlaces.add(place);
-    const paidIn = roundMoney(player.entries * settings.buyInAmount);
+    const paidIn = roundMoney(settings.buyInAmount + paidRebuys * settings.paidRebuyCost);
     const prize = place > 0 ? payoutAmounts.get(place) ?? 0 : 0;
     return {
       ...player,
+      rebuys,
+      freeRebuys,
+      paidRebuys,
       paidIn,
       prize,
       balance: roundMoney(prize - paidIn),
@@ -145,12 +161,29 @@ export function calculateTournament(
     errors.push(`Не назначены призовые места: ${missingPlaces.join(', ')}.`);
   }
 
+  const playerBalanceTotal = roundMoney(results.reduce((sum, player) => sum + player.balance, 0));
+  const organizerBalance = roundMoney(-playerBalanceTotal);
+  const transferBalances = [
+    ...results,
+    {
+      id: 'tournament-organizer',
+      name: settings.organizerName.trim() || 'Организатор',
+      balance: organizerBalance,
+    },
+  ];
+
   return {
     players: results,
     prizePool,
+    entryFees,
+    rebuyFees,
+    rebuyPrizeContribution,
+    totalFreeRebuys,
+    totalPaidRebuys,
+    organizerBalance,
     totalPayouts,
     payoutDifference,
-    transfers: calculateTransfers(results),
+    transfers: calculateTransfers(transferBalances),
     errors,
   };
 }

@@ -7,10 +7,11 @@ interface ModeToggleProps {
 
 export function ModeToggle({ mode, onChange }: ModeToggleProps) {
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200 p-1">
+    <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200 p-1">
       {[
         ['cash', 'Кэш'] as const,
         ['tournament', 'Турнир'] as const,
+        ['equity', 'Equity'] as const,
       ].map(([value, label]) => (
         <button
           key={value}

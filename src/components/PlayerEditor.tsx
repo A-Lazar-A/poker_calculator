@@ -24,7 +24,7 @@ export function PlayerEditor({
     }
     onTournamentChange([
       ...tournamentPlayers,
-      { id, name: `Игрок ${tournamentPlayers.length + 1}`, entries: 1, place: '' },
+      { id, name: `Игрок ${tournamentPlayers.length + 1}`, rebuys: 0, place: '' },
     ]);
   };
 
@@ -103,13 +103,13 @@ export function PlayerEditor({
                   }
                 />
                 <NumberInput
-                  label="Входы"
-                  value={player.entries}
+                  label="Ребаи"
+                  value={player.rebuys}
                   min={0}
-                  onChange={(entries) =>
+                  onChange={(rebuys) =>
                     onTournamentChange(
                       tournamentPlayers.map((item) =>
-                        item.id === player.id ? { ...item, entries: Number(entries) } : item,
+                        item.id === player.id ? { ...item, rebuys: Number(rebuys) } : item,
                       ),
                     )
                   }

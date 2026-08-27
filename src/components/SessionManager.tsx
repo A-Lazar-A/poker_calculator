@@ -81,10 +81,13 @@ export function SessionManager({
                 <div className="break-words font-semibold text-slate-950">
                   {session.mode === 'cash'
                     ? session.cashSettings.sessionName
-                    : session.tournamentSettings.sessionName}
+                    : session.mode === 'tournament'
+                      ? session.tournamentSettings.sessionName
+                      : 'Equity калькулятор'}
                 </div>
                 <div className="text-xs text-slate-500">
-                  {session.mode === 'cash' ? 'Кэш' : 'Турнир'} · {new Date(session.savedAt).toLocaleString('ru-RU')}
+                  {session.mode === 'cash' ? 'Кэш' : session.mode === 'tournament' ? 'Турнир' : 'Equity'} ·{' '}
+                  {new Date(session.savedAt).toLocaleString('ru-RU')}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-1">
